@@ -17,6 +17,7 @@ const VENDAS_PATH = path.join(DATA_DIR, 'vendas.json');
 const PEDIDOS_PATH = path.join(DATA_DIR, 'pedidos_online.json');
 const RESULTADOS_PATH = path.join(DATA_DIR, 'resultados.json');
 const AGENTES_PATH = path.join(DATA_DIR, 'agentes.json');
+const PIX_PROVISORIO_PATH = path.join(DATA_DIR, 'pix_provisorio.json');
 
 const ADMIN_CHAVE = (process.env.ADMIN_KEY || '627424').trim();
 const INFINITEPAY_HANDLE = (process.env.INFINITEPAY_HANDLE || '').replace(/^\$/, '').trim();
@@ -25,7 +26,7 @@ const INFINITEPAY_LINKS_URL = 'https://api.checkout.infinitepay.io/links';
 const INFINITEPAY_CHECK_URL = 'https://api.checkout.infinitepay.io/payment_check';
 const VALOR_MINIMO_CHECKOUT = 1.0;
 
-const PIX_PROVISORIO_COPIA_COLA =
+const PIX_PROVISORIO_PADRAO_COPIA_COLA =
   '00020126580014br.gov.bcb.pix013657b60c7f-4628-474b-92c5-e22753afc57e52040000530398654042.505802BR5919IZAQUE SOUZA SOARES60085500019962070503***6304AC47';
 
 const HORARIOS_CONCURSOS = [
@@ -115,6 +116,32 @@ function gerarConfigConcursosPadrao() {
     atualizadoEm: new Date().toISOString(),
     concursos: mapa
   };
+}
+
+function gerarPixProvisorioPadrao() {
+  return {
+    chavePix: PIX_PROVISORIO_PADRAO_COPIA_COLA,
+    recebedor: 'IZAQUE SOUZA SOARES',
+    cidade: 'SAO PAULO',
+    atualizadoEm: new Date().toISOString()
+  };
+}
+
+function obterPixProvisorio() {
+  try {
+    if (fs.existsSync(PIX_PROVISORIO_PATH)) {
+      const dados = JSON.parse(fs.readFileSync(PIX_PROVISORIO_PATH, 'utf8'));
+      if (dados && typeof dados === 'object' && String(dados.chavePix || '').trim()) {
+        return {
+          chavePix: String(dados.chavePix).trim(),
+          recebedor: String(dados.recebedor || '99 DA SORTE').trim(),
+          cidade: String(dados.cidade || 'SAO PAULO').trim(),
+          atualizadoEm: dados.atualizadoEm || null
+        };
+      }
+    }
+  } catch (_) {}
+  return gerarPixProvisorioPadrao();
 }
 
 function obterCatalogoConcursos() {
@@ -254,6 +281,9 @@ function inicializarBancoJSON() {
   }
   if (!fs.existsSync(CONCURSOS_CFG_PATH)) {
     fs.writeFileSync(CONCURSOS_CFG_PATH, JSON.stringify(gerarConfigConcursosPadrao(), null, 2), 'utf8');
+  }
+  if (!fs.existsSync(PIX_PROVISORIO_PATH)) {
+    fs.writeFileSync(PIX_PROVISORIO_PATH, JSON.stringify(gerarPixProvisorioPadrao(), null, 2), 'utf8');
   }
   if (!fs.existsSync(VENDAS_PATH)) {
     fs.writeFileSync(VENDAS_PATH, JSON.stringify([], null, 2), 'utf8');
@@ -400,6 +430,7 @@ function prepararRegistroVenda({
     : `VND-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   const leadNormalizado = normalizarLeadEntrada(lead, nome, telefone, whatsapp);
   const statusPix = normalizarStatusPagamento(statusPagamento, orderNsu ? 'pago' : 'pendente');
+  const pixAtual = obterPixProvisorio();
 
   return {
     venda: {
@@ -421,7 +452,7 @@ function prepararRegistroVenda({
       valor: valorFormatado,
       retornoPotencial,
       statusPagamento: statusPix,
-      pixCopiaCola: PIX_PROVISORIO_COPIA_COLA
+      pixCopiaCola: pixAtual.chavePix
     }
   };
 }
@@ -510,6 +541,40 @@ function efetivarPedidoPago(orderNsu, detalhePagamento = null) {
 
   return { ok: true, jaConfirmado: false, pedido, venda: preparado.venda };
 }
+
+// ROTAS DO PIX PROVISÓRIO (CADASTRO NO ADM E ROTA DE PAGAMENTO DO BILHETE)
+app.get('/api/pix-provisorio', (req, res) => {
+  try {
+    res.json(obterPixProvisorio());
+  } catch (_) {
+    res.status(500).json({ erro: 'Falha ao ler configuração do Pix provisório.' });
+  }
+});
+
+app.post('/api/pix-provisorio', (req, res) => {
+  const chaveEnviada = String(
+    req.headers['x-admin-key'] || (req.body && (req.body.chaveAdmin || req.body.adminKey)) || ''
+  ).trim();
+  if (chaveEnviada !== ADMIN_CHAVE) {
+    return res.status(401).json({ erro: 'Acesso não autorizado.' });
+  }
+
+  const body = req.body || {};
+  const chavePix = String(body.chavePix || '').trim();
+  if (!chavePix) {
+    return res.status(400).json({ erro: 'Informe a chave ou código Pix provisório.' });
+  }
+
+  const novoConfig = {
+    chavePix,
+    recebedor: String(body.recebedor || '99 DA SORTE').trim().slice(0, 25) || '99 DA SORTE',
+    cidade: String(body.cidade || 'SAO PAULO').trim().slice(0, 15) || 'SAO PAULO',
+    atualizadoEm: new Date().toISOString()
+  };
+
+  salvarJSON(PIX_PROVISORIO_PATH, novoConfig);
+  return res.json({ ok: true, pixProvisorio: novoConfig });
+});
 
 app.get('/api/concursos/config', (req, res) => {
   try {
@@ -629,6 +694,7 @@ function lidarComReservaBilhete(req, res) {
     const idBilhete = gerarIdBilheteConcurso(concurso);
     const valor = Number(concurso.valorBilhete) || 2.5;
     const grupo = calcularGrupoPorDezena(dezenaLimpa);
+    const pixAtual = obterPixProvisorio();
 
     const novoBilhete = {
       id: idBilhete,
@@ -647,7 +713,7 @@ function lidarComReservaBilhete(req, res) {
       grupo,
       origem: body.origem === 'presencial' ? 'presencial' : 'landing',
       statusPagamento: 'pendente',
-      pixCopiaCola: PIX_PROVISORIO_COPIA_COLA,
+      pixCopiaCola: pixAtual.chavePix,
       lead: { nome, contato }
     };
 
@@ -658,6 +724,7 @@ function lidarComReservaBilhete(req, res) {
     return res.status(201).json({
       ok: true,
       bilhete: novoBilhete,
+      pixProvisorio: pixAtual,
       concurso
     });
   } catch (err) {
@@ -1031,6 +1098,7 @@ app.get('/api/bilhete/:id', (req, res) => {
       id: venda.id,
       dataCiclo: dataCicloBilhete,
       statusPagamento: normalizarStatusPagamento(venda.statusPagamento, 'pendente'),
+      pixCopiaCola: venda.pixCopiaCola || obterPixProvisorio().chavePix,
       concurso: {
         id: concursoInfo.id,
         numero: concursoInfo.numero,
