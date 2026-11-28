@@ -928,7 +928,6 @@ body {
   color: #f87171;
 }
 
-/* TELINHA DE CHECKOUT PROVISÓRIO (QR CODE + PIX COPIA E COLA) */
 .checkout-resumo {
   background: #050811;
   border: 1px solid var(--border-tech);
@@ -1024,3 +1023,4 @@ body {
   flex-direction: column;
   gap: 8px;
 }
+q
