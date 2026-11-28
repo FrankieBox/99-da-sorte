@@ -81,8 +81,8 @@ let posicaoInicialAjustada = false;
 let ultimoBilheteReservado = null;
 
 let pixProvisorioConfig = {
-  chavePix: '',
-  recebedor: '99 DA SORTE',
+  chavePix: '00020126580014br.gov.bcb.pix013657b60c7f-4628-474b-92c5-e22753afc57e52040000530398654042.505802BR5919IZAQUE SOUZA SOARES60085500019962070503***6304AC47',
+  recebedor: 'IZAQUE SOUZA SOARES',
   cidade: 'SAO PAULO'
 };
 
@@ -279,9 +279,9 @@ async function carregarPixProvisorio() {
     const res = await fetch('/api/pix-provisorio', { cache: 'no-store' });
     if (!res.ok) return;
     const data = await res.json();
-    if (data && typeof data === 'object') {
+    if (data && data.chavePix) {
       pixProvisorioConfig = {
-        chavePix: String(data.chavePix || '').trim(),
+        chavePix: String(data.chavePix).trim(),
         recebedor: String(data.recebedor || '99 DA SORTE').trim(),
         cidade: String(data.cidade || 'SAO PAULO').trim()
       };
@@ -466,17 +466,10 @@ function fecharModalConcurso() {
 }
 
 function gerarPixCopiaColaProvisorio(bilhete) {
-  const chave = (pixProvisorioConfig && pixProvisorioConfig.chavePix) || '99dasorte@pix.local';
-  const recebedor = (pixProvisorioConfig && pixProvisorioConfig.recebedor) || '99 DA SORTE';
-  const cidade = (pixProvisorioConfig && pixProvisorioConfig.cidade) || 'SAO PAULO';
-  const idLimpo = String(bilhete.id || '99S-0000').replace(/[^A-Za-z0-9-]/g, '');
-  const dzLimpa = String(bilhete.selecao || '00').padStart(2, '0');
-
-  if (chave.startsWith('000201')) {
-    return chave;
-  }
-
-  return `PIX*99DASORTE*R$2.50*CHAVE:${chave}*ID:${idLimpo}*DZ:${dzLimpa}*REC:${recebedor}*CID:${cidade}`;
+  if (bilhete && bilhete.pixCopiaCola) return String(bilhete.pixCopiaCola);
+  const chave = (pixProvisorioConfig && pixProvisorioConfig.chavePix) || '';
+  if (chave) return chave;
+  return '00020126580014br.gov.bcb.pix013657b60c7f-4628-474b-92c5-e22753afc57e52040000530398654042.505802BR5919IZAQUE SOUZA SOARES60085500019962070503***6304AC47';
 }
 
 async function abrirCheckoutProvisorio(bilhete) {
@@ -488,12 +481,8 @@ async function abrirCheckoutProvisorio(bilhete) {
     horarioConcurso: bilhete.horarioConcurso || (concursoAtivo ? concursoAtivo.horario : '08:10'),
     selecao: bilhete.selecao || dezenaSelecionada || '00',
     statusPagamento: bilhete.statusPagamento || 'pendente',
-    pixCopiaCola: bilhete.pixCopiaCola || bilhete.brCode || ''
+    pixCopiaCola: gerarPixCopiaColaProvisorio(bilhete)
   };
-
-  if (!bilheteSeguro.pixCopiaCola) {
-    bilheteSeguro.pixCopiaCola = gerarPixCopiaColaProvisorio(bilheteSeguro);
-  }
 
   ultimoBilheteReservado = bilheteSeguro;
 
@@ -743,4 +732,3 @@ carregarConfigAgentes();
 
 setInterval(atualizarCronometros, 1000);
 setInterval(carregarUltimosResultados, 20000);
-w
