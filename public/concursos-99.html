@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>99 da sorte — Concursos Diários</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="concursos-99.css" />
+</head>
+<body>
+  <div class="cyber-bg" aria-hidden="true"></div>
+
+  <main class="cyber-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <span class="brand-pill">99 DA SORTE</span>
+        <span class="brand-sub">CIRCUITO DIÁRIO • 15 EDIÇÕES</span>
+      </div>
+      <div class="topbar-actions">
+        <a href="/membros.html" class="btn-membros-top">ÁREA DE MEMBROS</a>
+        <button type="button" id="btn-abrir-consulta-top" class="btn-ghost-top">CONSULTAR ID</button>
+      </div>
+    </header>
+
+    <section class="hero-stage" aria-label="Destaque principal do concurso">
+      <div class="hero-media-frame">
+        <img
+          src="kwid-99.jpg"
+          alt="Renault Kwid personalizado com visual 99 em pista urbana noturna com iluminação cobalto e neon"
+          class="hero-car-img"
+          onerror="this.style.display='none'; document.getElementById('hero-fallback').classList.add('ativo');"
+        />
+        <div id="hero-fallback" class="hero-fallback-art">
+          <div class="fallback-badge">TURBO CIRCUIT • 99</div>
+          <div class="fallback-title">VELOCIDADE &amp; PRECISÃO</div>
+          <div class="fallback-sub">Concursos diários com apuração transparente e bilhete rastreável por ID.</div>
+        </div>
+        <div class="hero-scrim"></div>
+        <div class="hero-overlay-content">
+          <div class="hero-tags">
+            <span class="tag-neon">MODO 9:16 ATIVO</span>
+            <span class="tag-cobalt">DEZENAS 01–99 E 00</span>
+          </div>
+          <h1 class="hero-title">DESAFIE OS LIMITES NA <span>99 DA SORTE</span></h1>
+          <p class="hero-copy">
+            Escolha o horário do concurso, selecione sua dezena de 01 a 99 ou 00, reserve seu bilhete e acompanhe os resultados do dia.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#secao-concursos" class="btn-primary-neon">ESCOLHER CONCURSO</a>
+            <div class="hero-ciclo-box">
+              <span class="ciclo-label">CICLO ATUAL</span>
+              <strong id="ciclo-data-label">--/--/----</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="secao-concursos" class="concursos-section" aria-label="Grade de concursos diários">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">// GRADE PROGRAMADA</span>
+          <h2 class="section-title">CONCURSOS DO DIA</h2>
+        </div>
+        <div class="carousel-controls">
+          <button type="button" id="btn-carrossel-prev" class="ctrl-btn" aria-label="Concurso anterior">‹</button>
+          <span id="carrossel-contador" class="carousel-counter">01 / 15</span>
+          <button type="button" id="btn-carrossel-next" class="ctrl-btn" aria-label="Próximo concurso">›</button>
+        </div>
+      </div>
+
+      <div class="proximo-banner" id="proximo-concurso-banner">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>PRÓXIMO CONCURSO:</span>
+        <strong id="proximo-concurso-texto">Carregando...</strong>
+      </div>
+
+      <div id="carrossel-trilho" class="carousel-track" role="list"></div>
+      <div id="carrossel-dots" class="carousel-dots" aria-label="Indicadores do carrossel"></div>
+    </section>
+
+    <section class="consulta-section" aria-label="Consulta de bilhete por ID">
+      <div class="panel-card">
+        <div class="panel-header-inline">
+          <div>
+            <span class="section-kicker">// RASTREAMENTO</span>
+            <h2 class="panel-title">CONSULTAR BILHETE POR ID</h2>
+          </div>
+          <span class="panel-badge">TEMPO REAL</span>
+        </div>
+        <p class="panel-desc">
+          Digite o código do seu bilhete (ex.: <strong>99S-...</strong> ou <strong>VND-...</strong>) para conferir status, dezena, horário e apuração.
+        </p>
+        <div class="consulta-form-row">
+          <input
+            type="text"
+            id="input-consulta-id"
+            class="cyber-input"
+            placeholder="Ex.: 99S-123456"
+            autocomplete="off"
+          />
+          <button type="button" id="btn-consultar-id" class="btn-secondary-cobalt">BUSCAR</button>
+        </div>
+        <div id="resultado-consulta-id" class="consulta-resultado" aria-live="polite">
+          Informe um ID de bilhete para consultar os detalhes.
+        </div>
+      </div>
+    </section>
+
+    <section class="regras-section" aria-label="Regras de participação">
+      <div class="panel-card">
+        <span class="section-kicker">// REGULAMENTO COMPARTILHADO</span>
+        <h2 class="panel-title">COMO FUNCIONA</h2>
+        <ul class="regras-lista">
+          <li><strong>15 horários diários:</strong> das 08:10 às 19:10 de hora em hora, além das edições especiais de 19:45, 20:50 e 21:10.</li>
+          <li><strong>Escolha livre ou surpresinha:</strong> selecione qualquer dezena de 01 a 99 ou 00 dentro do concurso desejado.</li>
+          <li><strong>Confirmação e apuração:</strong> após reservar, gere seu comprovante/Pix provisório e acompanhe o resultado publicado no horário correspondente.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="footer-card">
+      <div class="footer-grid">
+        <div class="footer-info">
+          <span class="section-kicker">// CENTRAL 99 DA SORTE</span>
+          <h2 class="footer-title">CONECTE-SE &amp; ACOMPANHE</h2>
+          <p class="footer-copy">
+            Compartilhe com <strong>seus amigos</strong> e, para quem já acompanha o circuito, use o <strong>QR Code</strong> ao lado para abrir o endereço da página direto no celular.
+          </p>
+          <div class="footer-actions">
+            <button type="button" id="btn-copiar-link" class="btn-ghost-neon">COPIAR LINK DE CONVITE</button>
+            <a href="/membros.html" class="btn-link-muted">Ver compras na Área de Membros →</a>
+          </div>
+        </div>
+        <div class="qr-box">
+          <img
+            id="qr-convite-amigos"
+            class="qr-img"
+            alt="QR Code para abrir a página 99 da sorte"
+          />
+          <div id="qr-fallback-box" class="qr-fallback" hidden>
+            <span class="qr-scan-label">SCAN ME!</span>
+            <a id="qr-link-direto" href="./" class="qr-direct-link">Abrir link</a>
+          </div>
+          <span class="qr-caption">QR CODE DA PÁGINA</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <div id="modal-concurso" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-concurso-titulo">
+    <div class="modal-card">
+      <div class="modal-top">
+        <div>
+          <span id="modal-concurso-codigo" class="tag-neon">CONCURSO #01</span>
+          <h2 id="modal-concurso-titulo" class="modal-title">Horário 08:10</h2>
+        </div>
+        <button type="button" id="btn-fechar-modal" class="modal-close" aria-label="Fechar modal">✕</button>
+      </div>
+
+      <div class="modal-status-bar">
+        <div>
+          <span class="mini-label">CONTAGEM</span>
+          <strong id="modal-cronometro">--:--:--</strong>
+        </div>
+        <div>
+          <span class="mini-label">STATUS</span>
+          <strong id="modal-status-badge">ABERTO</strong>
+        </div>
+      </div>
+
+      <div id="modal-resultado-box" class="resultado-box">
+        <span class="mini-label">ÚLTIMO RESULTADO DO HORÁRIO</span>
+        <div id="modal-resultado-conteudo" class="resultado-conteudo">Aguardando apuração...</div>
+      </div>
+
+      <div id="slot-agentes-futuro" class="agentes-slot" data-social-proof-slot aria-live="polite"></div>
+
+      <form id="form-reserva-bilhete" class="reserva-form">
+        <div class="dezena-header">
+          <label class="mini-label">ESCOLHA SUA DEZENA (01–99 OU 00)</label>
+          <button type="button" id="btn-surpresinha" class="btn-surpresinha">🎲 SURPRESINHA</button>
+        </div>
+
+        <div id="grade-dezenas" class="dezenas-grid" role="group" aria-label="Seletor de dezenas"></div>
+
+        <div class="selecao-resumo">
+          <span>Dezena selecionada:</span>
+          <strong id="dezena-selecionada-display">--</strong>
+        </div>
+
+        <div class="campos-grid">
+          <div class="campo-grupo">
+            <label for="input-nome-participante">Seu nome</label>
+            <input type="text" id="input-nome-participante" class="cyber-input" placeholder="Ex.: João Silva" required />
+          </div>
+          <div class="campo-grupo">
+            <label for="input-contato-participante">WhatsApp ou contato</label>
+            <input type="text" id="input-contato-participante" class="cyber-input" placeholder="Ex.: (11) 99999-9999" required />
+          </div>
+        </div>
+
+        <button type="submit" id="btn-confirmar-reserva" class="btn-primary-neon btn-full">
+          RESERVAR BILHETE
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-pix-provisorio" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="pix-modal-titulo">
+    <div class="modal-card modal-pix-card">
+      <div class="modal-top">
+        <div>
+          <span class="tag-cobalt">COMPROVANTE &amp; PIX</span>
+          <h2 id="pix-modal-titulo" class="modal-title">Bilhete Reservado</h2>
+        </div>
+        <button type="button" id="btn-fechar-pix" class="modal-close" aria-label="Fechar comprovante">✕</button>
+      </div>
+
+      <div id="pix-detalhes-bilhete" class="pix-resumo-box"></div>
+
+      <div class="pix-qr-area">
+        <img id="pix-qr-imagem" class="pix-qr-img" alt="QR Code Pix para pagamento do bilhete" />
+        <div id="pix-qr-fallback" class="qr-fallback" hidden>
+          <span class="qr-scan-label">SCAN ME!</span>
+          <span class="qr-caption">Use a chave Pix abaixo</span>
+        </div>
+      </div>
+
+      <div class="pix-chave-row">
+        <input type="text" id="pix-chave-texto" class="cyber-input" readonly />
+        <button type="button" id="btn-copiar-pix" class="btn-secondary-cobalt">COPIAR PIX</button>
+      </div>
+
+      <p id="pix-recebedor-info" class="pix-recebedor"></p>
+
+      <div class="pix-footer-actions">
+        <button type="button" id="btn-consultar-bilhete-criado" class="btn-ghost-neon">VER STATUS DO BILHETE</button>
+        <button type="button" id="btn-concluir-pix" class="btn-primary-neon">CONCLUÍDO</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="concursos-99.js"></script>
+</body>
+</html>
