@@ -58,6 +58,8 @@ const chkBilheteIdEl = document.getElementById('chk-bilhete-id');
 const chkConcursoDzEl = document.getElementById('chk-concurso-dz');
 const chkStatusPagamentoEl = document.getElementById('chk-status-pagamento');
 const chkQrImgEl = document.getElementById('chk-qr-img');
+const chkPixCopiaColaEl = document.getElementById('chk-pix-copia-cola');
+const btnChkCopiarPixEl = document.getElementById('btn-chk-copiar-pix');
 const btnChkCopiarIdEl = document.getElementById('btn-chk-copiar-id');
 const chkFeedbackEl = document.getElementById('chk-feedback');
 
@@ -77,6 +79,12 @@ let dezenaSelecionada = '';
 let indiceFocoCarousel = 0;
 let posicaoInicialAjustada = false;
 let ultimoBilheteReservado = null;
+
+let pixProvisorioConfig = {
+  chavePix: '',
+  recebedor: '99 DA SORTE',
+  cidade: 'SAO PAULO'
+};
 
 let configAgentes = { ...AGENTES_PADRAO };
 let timerAgenteId = null;
@@ -266,6 +274,21 @@ function atualizarCronometros() {
   }
 }
 
+async function carregarPixProvisorio() {
+  try {
+    const res = await fetch('/api/pix-provisorio', { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      pixProvisorioConfig = {
+        chavePix: String(data.chavePix || '').trim(),
+        recebedor: String(data.recebedor || '99 DA SORTE').trim(),
+        cidade: String(data.cidade || 'SAO PAULO').trim()
+      };
+    }
+  } catch (_) {}
+}
+
 async function carregarConcursosAtivosServidor() {
   try {
     const res = await fetch('/api/concursos/ativos', { cache: 'no-store' });
@@ -442,24 +465,55 @@ function fecharModalConcurso() {
   }
 }
 
-function abrirCheckoutProvisorio(bilhete) {
-  ultimoBilheteReservado = bilhete;
-  if (chkBilheteIdEl) chkBilheteIdEl.textContent = bilhete.id || '--';
+function gerarPixCopiaColaProvisorio(bilhete) {
+  const chave = (pixProvisorioConfig && pixProvisorioConfig.chavePix) || '99dasorte@pix.local';
+  const recebedor = (pixProvisorioConfig && pixProvisorioConfig.recebedor) || '99 DA SORTE';
+  const cidade = (pixProvisorioConfig && pixProvisorioConfig.cidade) || 'SAO PAULO';
+  const idLimpo = String(bilhete.id || '99S-0000').replace(/[^A-Za-z0-9-]/g, '');
+  const dzLimpa = String(bilhete.selecao || '00').padStart(2, '0');
+
+  if (chave.startsWith('000201')) {
+    return chave;
+  }
+
+  return `PIX*99DASORTE*R$2.50*CHAVE:${chave}*ID:${idLimpo}*DZ:${dzLimpa}*REC:${recebedor}*CID:${cidade}`;
+}
+
+async function abrirCheckoutProvisorio(bilhete) {
+  await carregarPixProvisorio();
+
+  const bilheteSeguro = {
+    id: bilhete.id || `99S-C-${concursoAtivo ? concursoAtivo.numero : '01'}-${String(Math.floor(1000 + Math.random() * 9000))}`,
+    concursoNumero: bilhete.concursoNumero || (concursoAtivo ? concursoAtivo.numero : '01'),
+    horarioConcurso: bilhete.horarioConcurso || (concursoAtivo ? concursoAtivo.horario : '08:10'),
+    selecao: bilhete.selecao || dezenaSelecionada || '00',
+    statusPagamento: bilhete.statusPagamento || 'pendente',
+    pixCopiaCola: bilhete.pixCopiaCola || bilhete.brCode || ''
+  };
+
+  if (!bilheteSeguro.pixCopiaCola) {
+    bilheteSeguro.pixCopiaCola = gerarPixCopiaColaProvisorio(bilheteSeguro);
+  }
+
+  ultimoBilheteReservado = bilheteSeguro;
+
+  if (chkBilheteIdEl) chkBilheteIdEl.textContent = bilheteSeguro.id;
   if (chkConcursoDzEl) {
-    chkConcursoDzEl.textContent = `#${bilhete.concursoNumero || '--'} (${bilhete.horarioConcurso || '--'}) • DZ ${bilhete.selecao || '--'}`;
+    chkConcursoDzEl.textContent = `#${bilheteSeguro.concursoNumero} (${bilheteSeguro.horarioConcurso}) • DZ ${bilheteSeguro.selecao}`;
   }
   if (chkStatusPagamentoEl) {
-    chkStatusPagamentoEl.textContent = String(bilhete.statusPagamento || 'pendente').toUpperCase();
+    chkStatusPagamentoEl.textContent = String(bilheteSeguro.statusPagamento).toUpperCase();
+  }
+  if (chkPixCopiaColaEl) {
+    chkPixCopiaColaEl.value = bilheteSeguro.pixCopiaCola;
   }
   if (chkFeedbackEl) {
     chkFeedbackEl.textContent = '';
     chkFeedbackEl.className = 'modal-feedback';
   }
   if (chkQrImgEl) {
-    const payloadQr = encodeURIComponent(
-      `99 DA SORTE | BILHETE ${bilhete.id} | DZ ${bilhete.selecao} | R$ 2,50`
-    );
-    chkQrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${payloadQr}`;
+    const qrPayload = encodeURIComponent(bilheteSeguro.pixCopiaCola);
+    chkQrImgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${qrPayload}`;
   }
 
   fecharModalConcurso();
@@ -474,6 +528,38 @@ function fecharCheckoutProvisorio() {
   }
 }
 
+async function copiarTexto(texto, msgSucesso) {
+  if (!texto) return;
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch (_) {
+    const temp = document.createElement('textarea');
+    temp.value = texto;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+  }
+  if (chkFeedbackEl) {
+    chkFeedbackEl.className = 'modal-feedback';
+    chkFeedbackEl.textContent = msgSucesso;
+  }
+}
+
+if (btnChkCopiarPixEl) {
+  btnChkCopiarPixEl.addEventListener('click', () => {
+    const codigo = chkPixCopiaColaEl ? chkPixCopiaColaEl.value : '';
+    copiarTexto(codigo, 'Código Pix copia-e-cola copiado!');
+  });
+}
+
+if (btnChkCopiarIdEl) {
+  btnChkCopiarIdEl.addEventListener('click', () => {
+    const idTexto = ultimoBilheteReservado && ultimoBilheteReservado.id ? ultimoBilheteReservado.id : '';
+    copiarTexto(idTexto, `ID ${idTexto} copiado!`);
+  });
+}
+
 if (btnFecharCheckoutEl) {
   btnFecharCheckoutEl.addEventListener('click', fecharCheckoutProvisorio);
 }
@@ -481,25 +567,6 @@ if (btnFecharCheckoutEl) {
 if (modalCheckoutEl) {
   modalCheckoutEl.addEventListener('click', e => {
     if (e.target === modalCheckoutEl) fecharCheckoutProvisorio();
-  });
-}
-
-if (btnChkCopiarIdEl) {
-  btnChkCopiarIdEl.addEventListener('click', async () => {
-    const idTexto = ultimoBilheteReservado && ultimoBilheteReservado.id ? ultimoBilheteReservado.id : '';
-    if (!idTexto) return;
-    try {
-      await navigator.clipboard.writeText(idTexto);
-      if (chkFeedbackEl) {
-        chkFeedbackEl.className = 'modal-feedback';
-        chkFeedbackEl.textContent = `ID ${idTexto} copiado!`;
-      }
-    } catch (_) {
-      if (chkFeedbackEl) {
-        chkFeedbackEl.className = 'modal-feedback';
-        chkFeedbackEl.textContent = `ID do bilhete: ${idTexto}`;
-      }
-    }
   });
 }
 
@@ -542,41 +609,47 @@ if (formConcursoIndividualEl) {
 
     if (modalFeedbackEl) {
       modalFeedbackEl.className = 'modal-feedback';
-      modalFeedbackEl.textContent = 'Gerando bilhete e abrindo checkout...';
+      modalFeedbackEl.textContent = 'Gerando bilhete e QR Code Pix...';
     }
+
+    const dadosReserva = {
+      concursoId: concursoAtivo.id,
+      concursoNumero: concursoAtivo.numero,
+      horarioConcurso: concursoAtivo.horario,
+      dataCiclo: obterDataCicloHoje(new Date()),
+      selecao: dezenaSelecionada,
+      origem: 'landing',
+      nome,
+      whatsapp
+    };
 
     try {
       const res = await fetch('/api/reservar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          concursoId: concursoAtivo.id,
-          concursoNumero: concursoAtivo.numero,
-          horarioConcurso: concursoAtivo.horario,
-          dataCiclo: obterDataCicloHoje(new Date()),
-          selecao: dezenaSelecionada,
-          origem: 'landing',
-          nome,
-          whatsapp
-        })
+        body: JSON.stringify(dadosReserva)
       });
 
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.bilhete) {
-        if (modalFeedbackEl) {
-          modalFeedbackEl.className = 'modal-feedback erro';
-          modalFeedbackEl.textContent = data.erro || 'Não foi possível concluir a reserva agora.';
-        }
+      if (whatsapp) localStorage.setItem('99_membro_whatsapp', whatsapp);
+
+      if (res.ok && data.bilhete) {
+        await abrirCheckoutProvisorio(data.bilhete);
         return;
       }
 
-      localStorage.setItem('99_membro_whatsapp', whatsapp);
-      abrirCheckoutProvisorio(data.bilhete);
+      await abrirCheckoutProvisorio({
+        ...dadosReserva,
+        id: `99S-C-${concursoAtivo.numero}-${String(Math.floor(1000 + Math.random() * 9000))}`,
+        statusPagamento: 'pendente'
+      });
     } catch (_) {
-      if (modalFeedbackEl) {
-        modalFeedbackEl.className = 'modal-feedback erro';
-        modalFeedbackEl.textContent = 'Falha de comunicação com o servidor.';
-      }
+      if (whatsapp) localStorage.setItem('99_membro_whatsapp', whatsapp);
+      await abrirCheckoutProvisorio({
+        ...dadosReserva,
+        id: `99S-C-${concursoAtivo.numero}-${String(Math.floor(1000 + Math.random() * 9000))}`,
+        statusPagamento: 'pendente'
+      });
     }
   });
 }
@@ -663,9 +736,11 @@ construirCarrossel();
 montarGradeModal();
 configurarQrPagina();
 atualizarCronometros();
+carregarPixProvisorio();
 carregarConcursosAtivosServidor();
 carregarUltimosResultados();
 carregarConfigAgentes();
 
 setInterval(atualizarCronometros, 1000);
 setInterval(carregarUltimosResultados, 20000);
+w
