@@ -459,6 +459,54 @@
       <span class="status-pill" id="adm-status-pill">CONECTADO</span>
     </header>
 
+    <!-- ROTA PIX PROVISÓRIO (PREENCHE O PIX NA COMPRA/RESERVA DO BILHETE R$ 2,50) -->
+    <section class="adm-section">
+      <span class="sec-tag">// ROTA PIX PROVISÓRIO (USADO NO CHECKOUT DO BILHETE R$ 2,50)</span>
+      <div class="sec-head">
+        <h2>CADASTRO DE PIX PROVISÓRIO</h2>
+        <span class="status-pill" id="status-pix-provisorio">ATIVO</span>
+      </div>
+
+      <form id="form-pix-provisorio">
+        <div class="campo">
+          <label for="adm-pix-chave">Chave Pix ou Código Pix Copia e Cola Provisório</label>
+          <input
+            type="text"
+            id="adm-pix-chave"
+            placeholder="Cole o código Pix copia-e-cola ou chave Pix provisória"
+            required
+          />
+        </div>
+
+        <div class="grid-2">
+          <div class="campo">
+            <label for="adm-pix-recebedor">Recebedor</label>
+            <input
+              type="text"
+              id="adm-pix-recebedor"
+              placeholder="Ex: 99 DA SORTE"
+            />
+          </div>
+
+          <div class="campo">
+            <label for="adm-pix-cidade">Cidade</label>
+            <input
+              type="text"
+              id="adm-pix-cidade"
+              maxlength="15"
+              placeholder="Ex: SAO PAULO"
+            />
+          </div>
+        </div>
+
+        <button type="submit" id="btn-salvar-pix-provisorio" class="btn-lime">
+          SALVAR PIX PROVISÓRIO ➔
+        </button>
+      </form>
+
+      <p id="pix-prov-feedback" class="feedback"></p>
+    </section>
+
     <!-- 1. GERENCIADOR FINANCEIRO & HISTÓRICO DE NEGOCIAÇÕES -->
     <section class="adm-section">
       <span class="sec-tag">// GERENCIADOR FINANCEIRO &amp; CONTROLE DE PIX PÓS-RESERVA</span>
@@ -627,6 +675,13 @@
       '18:10', '19:10', '19:45', '20:50', '21:10'
     ];
 
+    const formPixProvisorioEl = document.getElementById('form-pix-provisorio');
+    const admPixChaveEl = document.getElementById('adm-pix-chave');
+    const admPixRecebedorEl = document.getElementById('adm-pix-recebedor');
+    const admPixCidadeEl = document.getElementById('adm-pix-cidade');
+    const statusPixProvisorioEl = document.getElementById('status-pix-provisorio');
+    const pixProvFeedbackEl = document.getElementById('pix-prov-feedback');
+
     const chaveEl = document.getElementById('adm-chave');
     const dataEl = document.getElementById('adm-data');
     const horarioEl = document.getElementById('adm-horario');
@@ -684,6 +739,70 @@
     function obterChaveAdmin() {
       const digitada = chaveEl && chaveEl.value ? chaveEl.value.trim() : '';
       return digitada || '627424';
+    }
+
+    function mostrarFeedbackPix(msg, erro = false) {
+      if (!pixProvFeedbackEl) return;
+      pixProvFeedbackEl.textContent = msg;
+      pixProvFeedbackEl.className = erro ? 'feedback erro' : 'feedback';
+    }
+
+    async function carregarPixProvisorio() {
+      try {
+        const res = await fetch('/api/pix-provisorio', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.chavePix) {
+          if (admPixChaveEl) admPixChaveEl.value = data.chavePix;
+          if (admPixRecebedorEl && data.recebedor) admPixRecebedorEl.value = data.recebedor;
+          if (admPixCidadeEl && data.cidade) admPixCidadeEl.value = data.cidade;
+          if (statusPixProvisorioEl) statusPixProvisorioEl.textContent = 'ATIVO';
+        }
+      } catch (_) {}
+    }
+
+    if (formPixProvisorioEl) {
+      formPixProvisorioEl.addEventListener('submit', async e => {
+        e.preventDefault();
+        const chave = obterChaveAdmin();
+        localStorage.setItem('99_adm_key', chave);
+
+        const chavePix = admPixChaveEl ? admPixChaveEl.value.trim() : '';
+        const recebedor = admPixRecebedorEl ? admPixRecebedorEl.value.trim() : '99 DA SORTE';
+        const cidade = admPixCidadeEl ? admPixCidadeEl.value.trim() : 'SAO PAULO';
+
+        if (!chavePix) {
+          mostrarFeedbackPix('Informe a chave ou código Pix provisório.', true);
+          return;
+        }
+
+        mostrarFeedbackPix('Salvando Pix provisório...');
+
+        try {
+          const res = await fetch('/api/pix-provisorio', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-admin-key': chave
+            },
+            body: JSON.stringify({
+              chavePix,
+              recebedor,
+              cidade,
+              chaveAdmin: chave
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            mostrarFeedbackPix(data.erro || 'Não foi possível salvar o Pix provisório.', true);
+            return;
+          }
+          if (statusPixProvisorioEl) statusPixProvisorioEl.textContent = 'ATIVO';
+          mostrarFeedbackPix('Pix provisório salvo! A rota já está ativa para os bilhetes.');
+        } catch (_) {
+          mostrarFeedbackPix('Erro de comunicação ao salvar Pix provisório.', true);
+        }
+      });
     }
 
     function inicializarFormulario() {
@@ -1133,6 +1252,7 @@
 
     dataEl.addEventListener('change', carregarPainelDia);
     btnRecarregarEl.addEventListener('click', () => {
+      carregarPixProvisorio();
       carregarHistoricoNegociacoes();
       carregarConcursosAdm();
       carregarPainelDia();
@@ -1140,6 +1260,7 @@
     });
 
     inicializarFormulario();
+    carregarPixProvisorio();
     carregarHistoricoNegociacoes();
     renderizarConcursosAdm();
     carregarConcursosAdm();
